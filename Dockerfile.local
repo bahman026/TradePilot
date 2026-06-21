@@ -1,0 +1,85 @@
+FROM php:8.5-fpm
+
+ARG uid=1000
+ARG gid=1000
+
+RUN apt-get update -y
+RUN apt-get install -y git
+RUN apt-get install -y curl
+RUN apt-get install -y libpng-dev
+RUN apt-get install -y libpq-dev
+RUN apt-get install -y libonig-dev
+RUN apt-get install -y libxml2-dev
+RUN apt-get install -y zip
+RUN apt-get install -y unzip
+RUN apt-get install -y libzip-dev
+RUN apt-get install -y libwebp-dev
+RUN apt-get install -y libjpeg62-turbo-dev
+RUN apt-get install -y libxpm-dev
+RUN apt-get install -y libfreetype6-dev
+RUN apt-get install -y libicu-dev
+RUN apt-get install -y nginx
+RUN apt-get install -y supervisor
+
+RUN docker-php-ext-configure gd \
+    --enable-gd \
+    --with-webp=/usr/include/ \
+    --with-jpeg=/usr/include/ \
+    --with-xpm=/usr/include/ \
+    --with-freetype=/usr/include
+
+RUN docker-php-ext-install intl
+RUN docker-php-ext-install pgsql
+RUN docker-php-ext-install pdo_pgsql
+RUN docker-php-ext-install pdo_mysql
+RUN docker-php-ext-install mbstring
+RUN docker-php-ext-install exif
+RUN docker-php-ext-install pcntl
+RUN docker-php-ext-install bcmath
+RUN docker-php-ext-install gd
+RUN docker-php-ext-install zip
+RUN pecl install redis && docker-php-ext-enable redis
+
+RUN curl -sL https://deb.nodesource.com/setup_20.x | bash -
+RUN apt-get install -y nodejs
+RUN npm install pm2 -g
+
+RUN apt-get install -y fish
+RUN chsh -s "$(which fish)"
+
+# Clean apt caches to keep the image smaller
+RUN apt-get clean && rm -rf /var/lib/apt/lists/*
+
+COPY --from=composer:latest /usr/bin/composer /usr/bin/composer
+
+RUN usermod -u $uid www-data
+RUN groupmod -g $gid www-data
+
+RUN mkdir -p "/var/www/.npm"
+RUN chown -R $uid:$gid "/var/www/.npm"
+
+RUN mkdir -p "/var/www/.pm2"
+RUN chown -R $uid:$gid "/var/www/.pm2"
+
+# Custom configs (nginx + php + supervisor)
+COPY ./deployment/nginx/vhost.conf /etc/nginx/sites-enabled/default
+COPY ./deployment/php/custom-php.ini /usr/local/etc/php/conf.d/custom-php.ini
+COPY ./deployment/supervisor/supervisord.conf /etc/supervisor/supervisord.conf
+COPY ./deployment/supervisor/ /etc/supervisor/conf.d/
+
+WORKDIR /var/www/html
+
+# Copy entrypoint file
+COPY ./deployment/entrypoint.sh /usr/local/bin/entrypoint.sh
+
+# Make it executable
+RUN chmod +x /usr/local/bin/entrypoint.sh
+
+EXPOSE 80
+
+# Container healthcheck
+HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
+  CMD curl -f http://localhost || exit 1
+
+# Set the entrypoint
+ENTRYPOINT ["entrypoint.sh"]

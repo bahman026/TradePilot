@@ -1,0 +1,7 @@
+.larastan:
+  stage: static_analyse
+  image: lorisleiva/laravel-docker:8.3
+  before_script:
+    - composer install --prefer-dist --no-ansi --no-interaction --no-progress --no-scripts --ignore-platform-reqs
+  script:
+    - ./vendor/bin/phpstan analyze -c ./phpstan.neon --memory-limit=512M

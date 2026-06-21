@@ -1,0 +1,7 @@
+.pint:
+  stage: lint
+  image: lorisleiva/laravel-docker:8.3
+  before_script:
+    - composer install --prefer-dist --no-ansi --no-interaction --no-progress --no-scripts --ignore-platform-reqs
+  script:
+    - ./vendor/bin/pint -v --ansi --bail

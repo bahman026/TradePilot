@@ -1,0 +1,12 @@
+.test:
+  stage: test
+  image: lorisleiva/laravel-docker:8.3
+  before_script:
+    - composer install --prefer-dist --no-ansi --no-interaction --no-progress --no-scripts --ignore-platform-reqs
+    - cp .env.example .env
+    - php artisan key:generate
+    - npm install
+    - npm run build
+    - php artisan optimize:clear
+  script:
+    - php -d memory_limit=-1 artisan test -v

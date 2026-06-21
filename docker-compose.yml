@@ -1,0 +1,66 @@
+networks:
+    trade_network:
+        external: true
+        name: trade_network
+
+services:
+    web:
+        build:
+            context: .
+            dockerfile: Dockerfile.local
+            args:
+                uid: ${UID:-1000}
+                gid: ${GID:-1000}
+        container_name: tradepilot_web
+        networks:
+            - trade_network
+        restart: always
+        depends_on:
+            mysql:
+                condition: service_healthy
+            redis:
+                condition: service_healthy
+        volumes:
+            - ./:/var/www/html
+        ports:
+            - "127.0.0.1:6680:80"
+
+    mysql:
+        image: mysql:8.0
+        container_name: tradepilot_mysql
+        networks:
+            - trade_network
+        restart: always
+        environment:
+            MYSQL_DATABASE: ${DB_DATABASE}
+            MYSQL_USER: ${DB_USERNAME}
+            MYSQL_PASSWORD: ${DB_PASSWORD}
+            MYSQL_ROOT_PASSWORD: root
+        volumes:
+            - ./docker/data/mysql-storage/:/var/lib/mysql
+        ports:
+            - "127.0.0.1:6681:3306"
+        healthcheck:
+            test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-proot"]
+            interval: 10s
+            timeout: 5s
+            retries: 5
+            start_period: 30s
+
+    redis:
+        image: redis:7.2
+        container_name: tradepilot_redis
+        networks:
+            - trade_network
+        command: redis-server --appendonly yes --requirepass "${REDIS_PASSWORD}"
+        restart: always
+        volumes:
+            - ./docker/data/redis-storage/:/data
+        ports:
+            - "127.0.0.1:6679:6379"
+        healthcheck:
+            test: ["CMD", "redis-cli", "-a", "${REDIS_PASSWORD}", "ping"]
+            interval: 10s
+            timeout: 5s
+            retries: 5
+            start_period: 10s

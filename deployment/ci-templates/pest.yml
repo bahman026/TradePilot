@@ -1,0 +1,9 @@
+.pest:
+  stage: static_analyse
+  image: lorisleiva/laravel-docker:8.3
+  before_script:
+    - composer install --prefer-dist --no-ansi --no-interaction --no-progress --no-scripts --ignore-platform-reqs
+    - cp .env.example .env
+    - php artisan key:generate
+  script:
+    - ./vendor/bin/pest --memory-limit=2048M --type-coverage --min=100
