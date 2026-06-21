@@ -26,6 +26,7 @@ CoinEx exchange for market data and order execution.
 ## Git
 
 - Never commit without my permission. Always ask first before running `git commit`.
+- Never push. Do not run `git push` under any circumstance.
 
 ---
 
